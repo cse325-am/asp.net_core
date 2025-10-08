@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Rewrite;
 
 var builder = WebApplication.CreateBuilder(args); // Provides APIs for configuring the application host
 
@@ -12,6 +13,15 @@ var app = builder.Build();
 * Allows users to configure route handlers in their application, and 
 * Exposes a run method that can be called in the HTTP server and initiate our HTTP request processing pipeline.
 */
+
+
+app.UseRewriter(new RewriteOptions().AddRedirect("tasks/(.*)", "todos/"));
+app.Use(async (context, next) =>
+{
+    Console.WriteLine($"[{context.Request.Method} {context.Request.Path} {DateTime.UtcNow}] Started.");
+    await next(context); // calling the next middleware by using the next parameter that was provided as an input
+    Console.WriteLine($"[{context.Request.Method} {context.Request.Path} {DateTime.UtcNow}] Finished");
+});
 
 
 //app.MapGet("/", () => "Hello World!");

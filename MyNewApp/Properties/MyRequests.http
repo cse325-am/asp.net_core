@@ -1,1 +1,30 @@
 GET http://localhost:5087/
+
+###
+
+GET http://localhost:5087/todos
+
+### 200 OK
+
+POST http://localhost:5087/todos
+Content-Type: application/json
+
+{
+    "id": 1,
+    "name": "Write demo",
+    "dueDate": "2024-12-31",
+    "isCompleted": false
+}
+### 201 Created
+
+GET http://localhost:5087/todos/2
+
+### Shows only the todo with id 2
+
+DELETE http://localhost:5087/todos/2
+
+### 204 No Content
+
+GET http://localhost:5087/tasks/1
+
+###
