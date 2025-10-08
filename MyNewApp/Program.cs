@@ -1,6 +1,10 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+
 var builder = WebApplication.CreateBuilder(args); // Provides APIs for configuring the application host
 
+
 // Once the host is configured, code here can build our web application
+
 
 var app = builder.Build();
 /*
@@ -9,7 +13,8 @@ var app = builder.Build();
 * Exposes a run method that can be called in the HTTP server and initiate our HTTP request processing pipeline.
 */
 
-app.MapGet("/", () => "Hello World!");
+
+//app.MapGet("/", () => "Hello World!");
 /*
 * MapGet: GET is an HTTP Method or verb that indicates the client is requesting or wanting to get infromation from a server
 * "/": route pattern executes the logic implemented in the handler
@@ -17,4 +22,40 @@ app.MapGet("/", () => "Hello World!");
 */
 
 
+var todos = new List<Todo>();
+
+
+app.MapGet("/todos", () => todos); // returns the todo list object
+
+
+app.MapGet("/todos/{id}", Results<Ok<Todo>, NotFound> (int id) => // responding to a GET request on our server
+{ 
+    var targetTodo = todos.SingleOrDefault(t => id == t.Id);
+
+    // Response types
+    return targetTodo is null
+        ? TypedResults.NotFound() // 404 Not Found (can't find a todo that matches the id)
+        : TypedResults.Ok(targetTodo); // 200 OK (status code that makes us happy)
+});
+
+
+// Whenever a client sends a POST request to this logic is going to run
+app.MapPost("/todos", (Todo task) => // inline function
+{
+    todos.Add(task); // take whatever task the client provides and add it to the list of todos being maintained
+    return Results.Created("/todos/{id}", task); // return a strongly typed response that says I created this task
+});
+
+
+app.MapDelete("/todos/{id}", (int id) =>
+{
+    todos.RemoveAll(t => id == t.Id);
+    return TypedResults.NoContent(); // 204 No Content (because our todo object is deleted)
+});
+
+
 app.Run();
+
+
+public record Todo(int Id, string Name, DateTime DueDate, bool IsCompleted); 
+
