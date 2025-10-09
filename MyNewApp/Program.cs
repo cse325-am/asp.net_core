@@ -4,6 +4,9 @@ using Microsoft.AspNetCore.Rewrite;
 var builder = WebApplication.CreateBuilder(args); // Provides APIs for configuring the application host
 
 
+builder.Services.AddSingleton<ITaskService>(new InMemoryTaskService());
+
+
 // Once the host is configured, code here can build our web application
 
 
@@ -35,12 +38,12 @@ app.Use(async (context, next) =>
 var todos = new List<Todo>();
 
 
-app.MapGet("/todos", () => todos); // returns the todo list object
+app.MapGet("/todos", (ITaskService service) => service.GetTodos()); // returns the todo list object
 
 
-app.MapGet("/todos/{id}", Results<Ok<Todo>, NotFound> (int id) => // responding to a GET request on our server
+app.MapGet("/todos/{id}", Results<Ok<Todo>, NotFound> (int , ITaskService service) => // responding to a GET request on our server
 { 
-    var targetTodo = todos.SingleOrDefault(t => id == t.Id);
+    var targetTodo = service.GetTodoById(id); // using the service to get the todo item that matches the id provided by the client
 
     // Response types
     return targetTodo is null
@@ -50,9 +53,9 @@ app.MapGet("/todos/{id}", Results<Ok<Todo>, NotFound> (int id) => // responding 
 
 
 // Whenever a client sends a POST request to this logic is going to run
-app.MapPost("/todos", (Todo task) => // inline function
+app.MapPost("/todos", (Todo task, ITaskService service) => // inline function
 {
-    todos.Add(task); // take whatever task the client provides and add it to the list of todos being maintained
+    service.AddTodo(task); // take whatever task the client provides and add it to the list of todos being maintained
     return Results.Created("/todos/{id}", task); // return a strongly typed response that says I created this task
 });
 .AddEndpointFilter(async (context, next) => {
@@ -78,9 +81,9 @@ void AddEndpointFilter(Func<object, object, Task<object>> value)
     throw new NotImplementedException();
 }
 
-app.MapDelete("/todos/{id}", (int id) =>
+app.MapDelete("/todos/{id}", (int id, ITaskService service) =>
 {
-    todos.RemoveAll(t => id == t.Id);
+    service.DeleteTodoById(id);
     return TypedResults.NoContent(); // 204 No Content (because our todo object is deleted)
 });
 
@@ -90,3 +93,40 @@ app.Run();
 
 public record Todo(int Id, string Name, DateTime DueDate, bool IsCompleted); 
 
+
+inteface ITaskService
+{
+    Todo? GetTodoById(int id);
+
+    List<Todo> GetTodos();
+
+    void DeleteTodoById(int id);
+
+    Todo AddTodo(Todo task);
+}
+
+class InMemoryTaskService : ITaskService
+{
+    private readonly List<Todo> _todos = [];
+
+    public Todo AddTodo(Todo task)
+    {
+        _todos.Add(task);
+        return task;
+    }
+
+    public void DeleteTodoById(int id) => 
+    {
+        _todos.RemoveAll(task => id == task.Id);
+    }
+
+    public Todo? GetTodoById(int id) => {
+        return _todos.SingleOrDefault(t => id == t.Id);  
+    }
+
+    public Todo AddTodo(Todo task)
+    {
+        _todos.Add(task);
+        return task;
+    }
+}
