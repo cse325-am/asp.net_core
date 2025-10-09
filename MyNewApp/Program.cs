@@ -55,7 +55,28 @@ app.MapPost("/todos", (Todo task) => // inline function
     todos.Add(task); // take whatever task the client provides and add it to the list of todos being maintained
     return Results.Created("/todos/{id}", task); // return a strongly typed response that says I created this task
 });
+.AddEndpointFilter(async (context, next) => {
+    var taskArgument = context.GetArgument<Todo>(0); // retrieving todo object from the GET request in the first position (index 0)
+    var errors = new Dictionary<string, string[]>(); // instantiating a dictionary to capture errors during the validation of the inputs to my handler
+    if (taskArgument.DueDate < DateTime.UtcNow)
+    {
+        errors.Add(nameof(Todo.DueDate), ["Cannot have due date in the past"]);
+    }
+    if (taskArgument.IsCompleted) {
+        errors.Add(nameof(Todo.IsCompleted), ["Cannot add completed todo."]);    
+    }
+    if (errors.Count > 0) {
+        return Results.ValidationProblem(errors); 
+    }
+    
+    return await next(context);
+});
 
+
+void AddEndpointFilter(Func<object, object, Task<object>> value)
+{
+    throw new NotImplementedException();
+}
 
 app.MapDelete("/todos/{id}", (int id) =>
 {
